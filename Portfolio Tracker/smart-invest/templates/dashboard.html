@@ -1,0 +1,226 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard – SmartInvest{% endblock %}
+{% block page_eyebrow %}Overview{% endblock %}
+{% block page_title %}Portfolio Dashboard{% endblock %}
+
+{% block head_extra %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+{% endblock %}
+
+{% block content %}
+<div class="info-banner" role="note">
+  <i class="bi bi-info-circle"></i>
+  <span>
+    All portfolio figures below are computed from your saved SQLite records. Predefined catalog prices are sample demonstration values—update any stock's current price manually at any time.
+  </span>
+</div>
+
+<section class="kpi-grid" aria-label="Portfolio Summary Metrics">
+  <article class="kpi-card">
+    <div class="kpi-header">
+      <span class="kpi-label">Total Investment</span>
+      <span class="kpi-icon kpi-icon-slate"><i class="bi bi-wallet2"></i></span>
+    </div>
+    <div class="kpi-value tabular">{{ summary.total_investment | inr }}</div>
+    <div class="kpi-sub">Total capital deployed across holdings</div>
+  </article>
+
+  <article class="kpi-card">
+    <div class="kpi-header">
+      <span class="kpi-label">Current Portfolio Value</span>
+      <span class="kpi-icon kpi-icon-blue"><i class="bi bi-currency-rupee"></i></span>
+    </div>
+    <div class="kpi-value tabular">{{ summary.current_portfolio_value | inr }}</div>
+    <div class="kpi-sub">Based on latest recorded current prices</div>
+  </article>
+
+  <article class="kpi-card">
+    <div class="kpi-header">
+      <span class="kpi-label">Total Profit / Loss</span>
+      <span class="kpi-icon {% if summary.total_profit_loss >= 0 %}kpi-icon-green{% else %}kpi-icon-red{% endif %}">
+        <i class="bi {% if summary.total_profit_loss >= 0 %}bi-graph-up-arrow{% else %}bi-graph-down-arrow{% endif %}"></i>
+      </span>
+    </div>
+    <div class="kpi-value tabular {% if summary.total_profit_loss > 0 %}text-positive{% elif summary.total_profit_loss < 0 %}text-negative{% endif %}">
+      {{ summary.total_profit_loss | inr_signed }}
+    </div>
+    <div class="kpi-sub">
+      <span class="return-pill {% if summary.total_profit_loss_percentage >= 0 %}pill-positive{% else %}pill-negative{% endif %} tabular">
+        {{ summary.total_profit_loss_percentage | pct }}
+      </span>
+      <span>overall return</span>
+    </div>
+  </article>
+
+  <article class="kpi-card">
+    <div class="kpi-header">
+      <span class="kpi-label">Number of Stocks</span>
+      <span class="kpi-icon kpi-icon-slate"><i class="bi bi-layers"></i></span>
+    </div>
+    <div class="kpi-value tabular">{{ summary.stock_count }}</div>
+    <div class="kpi-sub tabular">{{ summary.total_shares | qty }} total shares held</div>
+  </article>
+</section>
+
+<section class="quick-actions-bar card">
+  <div class="quick-actions-copy">
+    <h2>Quick Actions</h2>
+    <p>Add new holdings, adjust valuations, or export your ledger to CSV.</p>
+  </div>
+  <div class="quick-actions-buttons">
+    <a href="{{ url_for('add_stock') }}" class="btn btn-primary">
+      <i class="bi bi-plus-circle"></i>
+      <span>Add Stock</span>
+    </a>
+    <a href="{{ url_for('portfolio') }}" class="btn btn-secondary">
+      <i class="bi bi-sliders"></i>
+      <span>Manage Portfolio</span>
+    </a>
+    <a href="{{ url_for('export_csv') }}" class="btn btn-secondary">
+      <i class="bi bi-download"></i>
+      <span>Export CSV</span>
+    </a>
+  </div>
+</section>
+
+{% if stocks %}
+<section class="charts-grid" aria-label="Portfolio Visualizations">
+  <article class="card chart-card">
+    <div class="card-header">
+      <div>
+        <h2>Portfolio Performance</h2>
+        <p class="card-subtitle">Total investment vs. current value per stock</p>
+      </div>
+    </div>
+    <div class="chart-canvas-wrap">
+      <canvas id="performanceBarChart"></canvas>
+    </div>
+  </article>
+
+  <article class="card chart-card">
+    <div class="card-header">
+      <div>
+        <h2>Stock Distribution</h2>
+        <p class="card-subtitle">Current portfolio share by valuation</p>
+      </div>
+    </div>
+    <div class="chart-canvas-wrap">
+      <canvas id="distributionPieChart"></canvas>
+    </div>
+  </article>
+
+  <article class="card chart-card chart-card-wide">
+    <div class="card-header">
+      <div>
+        <h2>Profit / Loss Breakdown</h2>
+        <p class="card-subtitle">Net gain or loss (₹) by individual holding</p>
+      </div>
+    </div>
+    <div class="chart-canvas-wrap chart-canvas-short">
+      <canvas id="profitLossBarChart"></canvas>
+    </div>
+  </article>
+</section>
+{% else %}
+<section class="card empty-state-card">
+  <div class="empty-state-icon"><i class="bi bi-bar-chart-line"></i></div>
+  <h2>Your portfolio has no holdings yet</h2>
+  <p>Add your first stock to generate allocation charts, valuation tracking, and profit/loss analytics from your SQLite database.</p>
+  <a href="{{ url_for('add_stock') }}" class="btn btn-primary">
+    <i class="bi bi-plus-lg"></i>
+    <span>Add Your First Stock</span>
+  </a>
+</section>
+{% endif %}
+
+<section class="dashboard-lower-grid">
+  <article class="card">
+    <div class="card-header">
+      <div>
+        <h2>Investment Overview</h2>
+        <p class="card-subtitle">Saved holdings in SQLite</p>
+      </div>
+      <a href="{{ url_for('portfolio') }}" class="text-link">View all <i class="bi bi-arrow-right"></i></a>
+    </div>
+
+    {% if stocks %}
+    <div class="table-responsive">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Stock</th>
+            <th class="num">Qty</th>
+            <th class="num">Buy Price</th>
+            <th class="num">Current</th>
+            <th class="num">Current Value</th>
+            <th class="num">Profit / Loss</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for stock in stocks[:6] %}
+          <tr>
+            <td>
+              <a href="{{ url_for('stock_details', id=stock['id']) }}" class="stock-cell-link">
+                <span class="symbol-badge">{{ stock['stock_symbol'] }}</span>
+                <span class="stock-cell-name">{{ stock['stock_name'] }}</span>
+              </a>
+            </td>
+            <td class="num tabular">{{ stock['quantity'] | qty }}</td>
+            <td class="num tabular">{{ stock['purchase_price'] | inr }}</td>
+            <td class="num tabular">{{ stock['current_price'] | inr }}</td>
+            <td class="num tabular font-medium">{{ stock['current_value'] | inr }}</td>
+            <td class="num tabular">
+              <span class="return-pill {% if stock['profit_loss'] >= 0 %}pill-positive{% else %}pill-negative{% endif %}">
+                {{ stock['profit_loss'] | inr_signed }} ({{ stock['profit_loss_percentage'] | pct }})
+              </span>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="table-empty-inline">
+      No saved holdings found. Click <strong>Add Stock</strong> to record an investment.
+    </div>
+    {% endif %}
+  </article>
+
+  <article class="card">
+    <div class="card-header">
+      <div>
+        <h2>Recent Transactions</h2>
+        <p class="card-subtitle">Latest database activity</p>
+      </div>
+    </div>
+
+    {% if recent_transactions %}
+    <ul class="tx-list">
+      {% for tx in recent_transactions %}
+      <li class="tx-item">
+        <div class="tx-left">
+          <span class="tx-type tx-type-{{ tx['transaction_type'] | lower }}">
+            {{ tx['transaction_type'].replace('_', ' ') }}
+          </span>
+          <div>
+            <strong class="tx-symbol">{{ tx['stock_symbol'] }}</strong>
+            <span class="tx-meta tabular">{{ tx['quantity'] | qty }} shares @ {{ tx['price'] | inr }}</span>
+          </div>
+        </div>
+        <span class="tx-date tabular">{{ tx['transaction_date'][:16] }}</span>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <div class="table-empty-inline">
+      No transactions recorded yet.
+    </div>
+    {% endif %}
+  </article>
+</section>
+
+<script id="portfolio-chart-data" type="application/json">
+  {{ summary.charts | tojson }}
+</script>
+{% endblock %}

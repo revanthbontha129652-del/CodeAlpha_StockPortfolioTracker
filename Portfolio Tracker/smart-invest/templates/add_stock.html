@@ -1,0 +1,179 @@
+{% extends "base.html" %}
+
+{% block title %}Add Stock – SmartInvest{% endblock %}
+{% block page_eyebrow %}New Holding{% endblock %}
+{% block page_title %}Add Stock to Portfolio{% endblock %}
+
+{% block content %}
+<div class="add-stock-grid">
+  <section class="card">
+    <div class="card-header">
+      <div>
+        <h2>Stock Holding Entry</h2>
+        <p class="card-subtitle">Select a predefined sample stock or enter a custom symbol</p>
+      </div>
+    </div>
+
+    <form method="POST" action="{{ url_for('add_stock') }}" class="smart-form" id="addStockForm" novalidate>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+      <div class="form-group">
+        <label for="sampleStockSelect">Quick-Select Sample Stock (Optional)</label>
+        <select id="sampleStockSelect" class="form-control">
+          <option value="">-- Choose a sample stock or enter manually below --</option>
+          {% for symbol, price in sample_prices.items() %}
+            <option value="{{ symbol }}" data-name="{{ sample_names.get(symbol, symbol) }}" data-price="{{ price }}">
+              {{ symbol }} — {{ sample_names.get(symbol, symbol) }} (Sample Price: {{ price | inr }})
+            </option>
+          {% endfor %}
+        </select>
+        <div id="samplePriceNotice" class="sample-price-notice" hidden>
+          <i class="bi bi-tag"></i>
+          <span id="samplePriceText"></span>
+        </div>
+      </div>
+
+      <div class="form-row-2">
+        <div class="form-group">
+          <label for="stock_symbol">Stock Symbol <span class="req">*</span></label>
+          <input
+            type="text"
+            id="stock_symbol"
+            name="stock_symbol"
+            class="form-control uppercase-input"
+            value="{{ form_data.stock_symbol }}"
+            placeholder="e.g. AAPL, MSFT, RELIANCE"
+            maxlength="12"
+            required
+          >
+        </div>
+
+        <div class="form-group">
+          <label for="stock_name">Stock Name</label>
+          <input
+            type="text"
+            id="stock_name"
+            name="stock_name"
+            class="form-control"
+            value="{{ form_data.stock_name }}"
+            placeholder="e.g. Apple Inc."
+            maxlength="80"
+          >
+        </div>
+      </div>
+
+      <div class="form-row-3">
+        <div class="form-group">
+          <label for="quantity">Quantity <span class="req">*</span></label>
+          <input
+            type="number"
+            id="quantity"
+            name="quantity"
+            class="form-control tabular"
+            value="{{ form_data.quantity }}"
+            placeholder="e.g. 10"
+            step="any"
+            min="0.0001"
+            required
+          >
+        </div>
+
+        <div class="form-group">
+          <label for="purchase_price">Purchase Price (₹) <span class="req">*</span></label>
+          <input
+            type="number"
+            id="purchase_price"
+            name="purchase_price"
+            class="form-control tabular"
+            value="{{ form_data.purchase_price }}"
+            placeholder="e.g. 165.00"
+            step="0.01"
+            min="0.01"
+            required
+          >
+        </div>
+
+        <div class="form-group">
+          <label for="current_price">Current Price (₹) <span class="req">*</span></label>
+          <input
+            type="number"
+            id="current_price"
+            name="current_price"
+            class="form-control tabular"
+            value="{{ form_data.current_price }}"
+            placeholder="e.g. 180.00"
+            step="0.01"
+            min="0"
+            required
+          >
+        </div>
+      </div>
+
+      <div class="live-calc-preview" id="liveCalcPreview">
+        <div class="calc-preview-item">
+          <span>Est. Total Investment</span>
+          <strong id="previewInvestment" class="tabular">₹0.00</strong>
+        </div>
+        <div class="calc-preview-item">
+          <span>Est. Current Value</span>
+          <strong id="previewCurrentValue" class="tabular">₹0.00</strong>
+        </div>
+        <div class="calc-preview-item">
+          <span>Est. Profit / Loss</span>
+          <strong id="previewPnL" class="tabular">₹0.00 (0.00%)</strong>
+        </div>
+      </div>
+
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary">
+          <i class="bi bi-check-circle"></i>
+          <span>Save Stock Holding</span>
+        </button>
+        <a href="{{ url_for('portfolio') }}" class="btn btn-secondary">Cancel</a>
+      </div>
+    </form>
+  </section>
+
+  <aside class="card">
+    <div class="card-header">
+      <div>
+        <h2>Sample Reference Prices</h2>
+        <p class="card-subtitle">Click any stock to populate the form</p>
+      </div>
+    </div>
+
+    <div class="sample-catalog-list">
+      {% for symbol, price in sample_prices.items() %}
+      <button
+        type="button"
+        class="sample-row-btn"
+        data-symbol="{{ symbol }}"
+        data-name="{{ sample_names.get(symbol, symbol) }}"
+        data-price="{{ price }}"
+      >
+        <div class="sample-row-left">
+          <span class="symbol-badge">{{ symbol }}</span>
+          <span class="sample-company">{{ sample_names.get(symbol, symbol) }}</span>
+        </div>
+        <span class="sample-row-price tabular">{{ price | inr }}</span>
+      </button>
+      {% endfor %}
+    </div>
+
+    <div class="sample-disclaimer-box">
+      <i class="bi bi-exclamation-circle"></i>
+      <div>
+        <strong>Demonstration Pricing Only</strong>
+        <p>These predefined values are sample reference prices built for demonstration. They are not live market quotes. You may edit the current price freely before or after saving.</p>
+      </div>
+    </div>
+  </aside>
+</div>
+
+<script id="sample-prices-json" type="application/json">
+  {{ sample_prices | tojson }}
+</script>
+<script id="sample-names-json" type="application/json">
+  {{ sample_names | tojson }}
+</script>
+{% endblock %}

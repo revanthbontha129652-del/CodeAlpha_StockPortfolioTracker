@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+
+{% block title %}About – SmartInvest{% endblock %}
+{% block page_eyebrow %}Documentation{% endblock %}
+{% block page_title %}About SmartInvest{% endblock %}
+
+{% block content %}
+<div class="about-grid">
+  <section class="card">
+    <div class="card-header">
+      <div>
+        <h2>Project Overview</h2>
+        <p class="card-subtitle">CodeAlpha Python Programming Internship – Project #2</p>
+      </div>
+    </div>
+    <p class="prose-p">
+      <strong>SmartInvest – Stock Portfolio Tracker</strong> is a full-stack financial portfolio management application built with Python, Flask, SQLite, and Chart.js. It implements complete CRUD stock portfolio management, deterministic Python financial calculations, persistent transaction logging, interactive visualizations, and CSV export.
+    </p>
+
+    <h3 class="prose-h3">Financial Calculation Methodology</h3>
+    <div class="formula-list">
+      <div class="formula-row">
+        <span>Total Investment</span>
+        <code>Purchase Price × Quantity</code>
+      </div>
+      <div class="formula-row">
+        <span>Current Portfolio Value</span>
+        <code>Current Price × Quantity</code>
+      </div>
+      <div class="formula-row">
+        <span>Profit / Loss</span>
+        <code>Current Value − Total Investment</code>
+      </div>
+      <div class="formula-row">
+        <span>Profit / Loss Percentage</span>
+        <code>(Profit/Loss ÷ Total Investment) × 100</code>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-header">
+      <div>
+        <h2>Sample Stock Catalog</h2>
+        <p class="card-subtitle">Predefined reference values (demonstration only)</p>
+      </div>
+    </div>
+    <div class="table-responsive">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Symbol</th>
+            <th>Company Name</th>
+            <th class="num">Sample Price</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for symbol, price in sample_prices.items() %}
+          <tr>
+            <td><span class="symbol-badge">{{ symbol }}</span></td>
+            <td>{{ sample_names.get(symbol, symbol) }}</td>
+            <td class="num tabular font-medium">{{ price | inr }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div class="sample-disclaimer-box">
+      <i class="bi bi-info-circle"></i>
+      <div>
+        <strong>Important Note</strong>
+        <p>Sample stock prices are hardcoded strictly for offline demonstration. They are not live market quotes.</p>
+      </div>
+    </div>
+  </section>
+</div>
+{% endblock %}

@@ -1,0 +1,185 @@
+{% extends "base.html" %}
+
+{% block title %}SmartInvest – Take Control of Your Investments{% endblock %}
+{% block body_class %}landing-body{% endblock %}
+
+{% block layout %}
+<header class="landing-nav-wrap">
+  <div class="container landing-nav">
+    <a href="{{ url_for('index') }}" class="brand-link brand-link-dark">
+      <img src="{{ url_for('static', filename='images/logo.svg') }}" alt="SmartInvest logo" class="brand-logo" width="34" height="34">
+      <div class="brand-text">
+        <span class="brand-name-dark">SmartInvest</span>
+        <span class="brand-tag-dark">Stock Portfolio Tracker</span>
+      </div>
+    </a>
+
+    <nav class="landing-links" aria-label="Landing Navigation">
+      <a href="#features">Features</a>
+      <a href="#about">About</a>
+      <a href="{{ url_for('portfolio') }}">Portfolio</a>
+      <a href="{{ url_for('about') }}">Documentation</a>
+    </nav>
+
+    <div class="landing-nav-cta">
+      <a href="{{ url_for('dashboard') }}" class="btn btn-primary">
+        <span>Get Started</span>
+        <i class="bi bi-arrow-right"></i>
+      </a>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section class="hero-section">
+    <div class="container hero-grid">
+      <div class="hero-copy">
+        <div class="hero-pill">
+          <i class="bi bi-layers"></i>
+          <span>CodeAlpha Python Internship • Fintech Suite</span>
+        </div>
+        <h1 class="hero-heading">Take Control of Your Investments</h1>
+        <p class="hero-description">
+          SmartInvest helps you organize equity holdings, monitor cost basis against current valuations, track profit and loss in real time as prices change, and export clean financial reports backed by persistent SQLite storage.
+        </p>
+        <div class="hero-actions">
+          <a href="{{ url_for('dashboard') }}" class="btn btn-primary btn-lg">
+            <span>Get Started</span>
+            <i class="bi bi-arrow-right"></i>
+          </a>
+          <a href="{{ url_for('add_stock') }}" class="btn btn-secondary btn-lg">
+            <i class="bi bi-plus-circle"></i>
+            <span>Add First Stock</span>
+          </a>
+        </div>
+        <div class="hero-trust-row">
+          <div class="trust-item"><i class="bi bi-database-check"></i><span>Persistent SQLite Ledger</span></div>
+          <div class="trust-item"><i class="bi bi-calculator"></i><span>Verified Python Math</span></div>
+          <div class="trust-item"><i class="bi bi-filetype-csv"></i><span>One-Click CSV Export</span></div>
+        </div>
+      </div>
+
+      <div class="hero-preview-card" aria-label="Illustrative interface preview">
+        <div class="preview-header">
+          <div>
+            <span class="preview-label">Interface Preview (Illustrative)</span>
+            <h2 class="preview-title">Portfolio Allocation & Return Engine</h2>
+          </div>
+          <span class="badge badge-neutral">Demo Mode</span>
+        </div>
+
+        <div class="preview-metrics">
+          <div class="preview-metric-box">
+            <span class="metric-caption">Cost Basis Formula</span>
+            <strong class="metric-formula">Purchase Price × Qty</strong>
+          </div>
+          <div class="preview-metric-box">
+            <span class="metric-caption">Valuation Formula</span>
+            <strong class="metric-formula">Current Price × Qty</strong>
+          </div>
+        </div>
+
+        <div class="preview-catalog">
+          <div class="preview-catalog-head">
+            <span>Predefined Sample Reference Catalog</span>
+            <span>Demo Prices (₹)</span>
+          </div>
+          <div class="preview-catalog-grid">
+            {% for symbol, price in sample_prices.items() %}
+              <div class="catalog-chip">
+                <span class="chip-symbol">{{ symbol }}</span>
+                <span class="chip-price">{{ price | inr }}</span>
+              </div>
+            {% endfor %}
+          </div>
+          <p class="preview-disclaimer">
+            <i class="bi bi-info-circle"></i>
+            Sample prices are for demonstration only and do not represent live market feeds.
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="features" class="features-section">
+    <div class="container">
+      <div class="section-heading">
+        <span class="section-eyebrow">Core Capabilities</span>
+        <h2>Built for Clarity, Accuracy, and Control</h2>
+        <p>Every holding, valuation change, and transaction is stored reliably and calculated deterministically.</p>
+      </div>
+
+      <div class="features-grid">
+        <article class="feature-card">
+          <div class="feature-icon"><i class="bi bi-briefcase"></i></div>
+          <h3>Portfolio Holdings Ledger</h3>
+          <p>Add predefined or custom stock symbols with share quantities, purchase prices, and editable current valuations.</p>
+        </article>
+
+        <article class="feature-card">
+          <div class="feature-icon"><i class="bi bi-graph-up-arrow"></i></div>
+          <h3>Automated P&L Analytics</h3>
+          <p>Python-computed total investment, current value, absolute profit/loss, and return percentages with zero-safe guards.</p>
+        </article>
+
+        <article class="feature-card">
+          <div class="feature-icon"><i class="bi bi-pie-chart"></i></div>
+          <h3>Interactive Chart.js Insights</h3>
+          <p>Visualize asset allocation, invested capital versus current value, and per-stock return bars directly from SQLite.</p>
+        </article>
+
+        <article class="feature-card">
+          <div class="feature-icon"><i class="bi bi-file-earmark-spreadsheet"></i></div>
+          <h3>CSV Reporting & Audit Trail</h3>
+          <p>Download clean CSV spreadsheets of your entire portfolio and inspect every buy, price update, and removal event.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section id="about" class="landing-about-section">
+    <div class="container landing-about-grid">
+      <div>
+        <span class="section-eyebrow">About SmartInvest</span>
+        <h2>Designed as a Practical Financial Workspace</h2>
+        <p>
+          Developed for the CodeAlpha Python Programming Internship, SmartInvest combines a structured Flask backend, parameterized SQLite persistence, and a clean institutional fintech interface.
+        </p>
+        <p>
+          Unlike static demos, every metric on the dashboard—Total Investment, Current Portfolio Value, Profit/Loss, and charts—is computed live from your saved database records.
+        </p>
+        <div class="about-cta-row">
+          <a href="{{ url_for('dashboard') }}" class="btn btn-primary">Open Dashboard</a>
+          <a href="{{ url_for('about') }}" class="btn btn-secondary">Read Architecture Details</a>
+        </div>
+      </div>
+
+      <div class="stack-card">
+        <h3>Technology Architecture</h3>
+        <ul class="stack-list">
+          <li><span>Backend Framework</span><strong>Python & Flask</strong></li>
+          <li><span>Database Engine</span><strong>SQLite (smartinvest.db)</strong></li>
+          <li><span>Templating & Security</span><strong>Jinja2 + CSRF Protection</strong></li>
+          <li><span>Data Visualization</span><strong>Chart.js Interactive Canvas</strong></li>
+          <li><span>Frontend Interface</span><strong>HTML5, CSS3, Vanilla JS</strong></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="landing-footer">
+  <div class="container footer-inner">
+    <div class="footer-brand">
+      <strong>SmartInvest</strong>
+      <span>Stock Portfolio Tracker • CodeAlpha Internship Project</span>
+    </div>
+    <div class="footer-links">
+      <a href="{{ url_for('dashboard') }}">Dashboard</a>
+      <a href="{{ url_for('portfolio') }}">Portfolio</a>
+      <a href="{{ url_for('add_stock') }}">Add Stock</a>
+      <a href="{{ url_for('about') }}">About</a>
+    </div>
+  </div>
+</footer>
+{% endblock %}

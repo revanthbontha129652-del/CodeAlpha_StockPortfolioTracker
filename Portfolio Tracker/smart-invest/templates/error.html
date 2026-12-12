@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+
+{% block title %}{{ status_code }} – SmartInvest{% endblock %}
+{% block page_eyebrow %}Error {{ status_code }}{% endblock %}
+{% block page_title %}{{ error_title }}{% endblock %}
+
+{% block content %}
+<section class="card empty-state-card">
+  <div class="empty-state-icon"><i class="bi bi-exclamation-triangle"></i></div>
+  <h2>{{ error_title }} ({{ status_code }})</h2>
+  <p>{{ error_message }}</p>
+  <div class="form-actions" style="justify-content: center;">
+    <a href="{{ url_for('dashboard') }}" class="btn btn-primary">Go to Dashboard</a>
+    <a href="{{ url_for('portfolio') }}" class="btn btn-secondary">View Portfolio</a>
+  </div>
+</section>
+{% endblock %}

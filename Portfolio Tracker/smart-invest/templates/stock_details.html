@@ -1,0 +1,211 @@
+{% extends "base.html" %}
+
+{% block title %}{{ stock['stock_symbol'] }} Details – SmartInvest{% endblock %}
+{% block page_eyebrow %}Holding Details{% endblock %}
+{% block page_title %}{{ stock['stock_symbol'] }} — {{ stock['stock_name'] }}{% endblock %}
+
+{% block topbar_actions %}
+<a href="{{ url_for('portfolio') }}" class="btn btn-secondary btn-sm">
+  <i class="bi bi-arrow-left"></i>
+  <span>Back to Portfolio</span>
+</a>
+<a href="{{ url_for('export_csv') }}" class="btn btn-secondary btn-sm">
+  <i class="bi bi-download"></i>
+  <span>Export CSV</span>
+</a>
+{% endblock %}
+
+{% block content %}
+<section class="details-hero card">
+  <div class="details-hero-left">
+    <div class="details-symbol-xl">{{ stock['stock_symbol'] }}</div>
+    <div>
+      <h2 class="details-company-title">{{ stock['stock_name'] }}</h2>
+      <div class="details-meta-row">
+        <span><i class="bi bi-calendar3"></i> Added {{ stock['created_at'][:16] }}</span>
+        <span><i class="bi bi-pie-chart"></i> Portfolio Weight: <strong class="tabular">{{ allocation_pct }}%</strong></span>
+        {% if sample_price is not none %}
+          <span class="badge badge-neutral">Sample Reference Price: {{ sample_price | inr }} (Demo)</span>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="details-hero-right">
+    <span class="details-pnl-label">Net Return</span>
+    <div class="details-pnl-value tabular {% if stock['profit_loss'] > 0 %}text-positive{% elif stock['profit_loss'] < 0 %}text-negative{% endif %}">
+      {{ stock['profit_loss'] | inr_signed }}
+    </div>
+    <span class="return-pill {% if stock['profit_loss_percentage'] >= 0 %}pill-positive{% else %}pill-negative{% endif %} tabular">
+      {{ stock['profit_loss_percentage'] | pct }}
+    </span>
+  </div>
+</section>
+
+<section class="details-metrics-grid">
+  <article class="kpi-card">
+    <span class="kpi-label">Quantity Owned</span>
+    <div class="kpi-value tabular">{{ stock['quantity'] | qty }}</div>
+    <div class="kpi-sub">Shares held in portfolio</div>
+  </article>
+
+  <article class="kpi-card">
+    <span class="kpi-label">Purchase Price</span>
+    <div class="kpi-value tabular">{{ stock['purchase_price'] | inr }}</div>
+    <div class="kpi-sub">Average acquisition price per share</div>
+  </article>
+
+  <article class="kpi-card">
+    <span class="kpi-label">Current Price</span>
+    <div class="kpi-value tabular">{{ stock['current_price'] | inr }}</div>
+    <div class="kpi-sub">Latest recorded valuation per share</div>
+  </article>
+
+  <article class="kpi-card">
+    <span class="kpi-label">Total Investment</span>
+    <div class="kpi-value tabular">{{ stock['total_investment'] | inr }}</div>
+    <div class="kpi-sub">Purchase Price × Quantity</div>
+  </article>
+
+  <article class="kpi-card">
+    <span class="kpi-label">Current Value</span>
+    <div class="kpi-value tabular">{{ stock['current_value'] | inr }}</div>
+    <div class="kpi-sub">Current Price × Quantity</div>
+  </article>
+
+  <article class="kpi-card">
+    <span class="kpi-label">Profit / Loss</span>
+    <div class="kpi-value tabular {% if stock['profit_loss'] > 0 %}text-positive{% elif stock['profit_loss'] < 0 %}text-negative{% endif %}">
+      {{ stock['profit_loss'] | inr_signed }}
+    </div>
+    <div class="kpi-sub tabular">{{ stock['profit_loss_percentage'] | pct }} return on investment</div>
+  </article>
+</section>
+
+<div class="details-two-col">
+  <section class="card">
+    <div class="card-header">
+      <div>
+        <h2>Update Valuation & Position</h2>
+        <p class="card-subtitle">Modify current price, quantity, or purchase price</p>
+      </div>
+    </div>
+
+    <form method="POST" action="{{ url_for('update_stock', id=stock['id']) }}" class="smart-form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="next" value="{{ url_for('stock_details', id=stock['id']) }}">
+
+      <div class="form-row-3">
+        <div class="form-group">
+          <label for="detail_current_price">Current Price (₹)</label>
+          <input
+            type="number"
+            id="detail_current_price"
+            name="current_price"
+            class="form-control tabular"
+            step="0.01"
+            min="0"
+            value="{{ '%.2f'|format(stock['current_price']) }}"
+            required
+          >
+        </div>
+
+        <div class="form-group">
+          <label for="detail_quantity">Quantity</label>
+          <input
+            type="number"
+            id="detail_quantity"
+            name="quantity"
+            class="form-control tabular"
+            step="any"
+            min="0.0001"
+            value="{{ stock['quantity'] }}"
+            required
+          >
+        </div>
+
+        <div class="form-group">
+          <label for="detail_purchase_price">Purchase Price (₹)</label>
+          <input
+            type="number"
+            id="detail_purchase_price"
+            name="purchase_price"
+            class="form-control tabular"
+            step="0.01"
+            min="0.01"
+            value="{{ '%.2f'|format(stock['purchase_price']) }}"
+            required
+          >
+        </div>
+      </div>
+
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary">
+          <i class="bi bi-arrow-repeat"></i>
+          <span>Update & Recalculate</span>
+        </button>
+        {% if sample_price is not none %}
+          <button
+            type="button"
+            class="btn btn-secondary"
+            id="applySampleBtn"
+            data-target="detail_current_price"
+            data-price="{{ sample_price }}"
+          >
+            Apply Sample Price ({{ sample_price | inr }})
+          </button>
+        {% endif %}
+      </div>
+    </form>
+
+    <div class="danger-zone">
+      <div>
+        <h3>Remove Holding</h3>
+        <p>Permanently delete {{ stock['stock_symbol'] }} from your active portfolio. Transaction history remains logged.</p>
+      </div>
+      <form
+        method="POST"
+        action="{{ url_for('delete_stock', id=stock['id']) }}"
+        class="delete-stock-form"
+        data-symbol="{{ stock['stock_symbol'] }}"
+      >
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="btn btn-danger">
+          <i class="bi bi-trash3"></i>
+          <span>Delete Stock</span>
+        </button>
+      </form>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-header">
+      <div>
+        <h2>Transaction History</h2>
+        <p class="card-subtitle">SQLite audit log for {{ stock['stock_symbol'] }}</p>
+      </div>
+    </div>
+
+    {% if transactions %}
+    <ul class="tx-list">
+      {% for tx in transactions %}
+      <li class="tx-item">
+        <div class="tx-left">
+          <span class="tx-type tx-type-{{ tx['transaction_type'] | lower }}">
+            {{ tx['transaction_type'].replace('_', ' ') }}
+          </span>
+          <div>
+            <strong class="tx-symbol">{{ tx['stock_symbol'] }}</strong>
+            <span class="tx-meta tabular">{{ tx['quantity'] | qty }} shares @ {{ tx['price'] | inr }}</span>
+          </div>
+        </div>
+        <span class="tx-date tabular">{{ tx['transaction_date'][:16] }}</span>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <div class="table-empty-inline">No transactions logged for this symbol.</div>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

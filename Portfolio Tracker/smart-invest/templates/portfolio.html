@@ -1,0 +1,170 @@
+{% extends "base.html" %}
+
+{% block title %}Portfolio – SmartInvest{% endblock %}
+{% block page_eyebrow %}Holdings Management{% endblock %}
+{% block page_title %}Stock Portfolio{% endblock %}
+
+{% block content %}
+<section class="portfolio-summary-strip card">
+  <div class="strip-item">
+    <span class="strip-label">Holdings</span>
+    <strong class="strip-value tabular">{{ total_holdings }}</strong>
+  </div>
+  <div class="strip-item">
+    <span class="strip-label">Total Investment</span>
+    <strong class="strip-value tabular">{{ summary.total_investment | inr }}</strong>
+  </div>
+  <div class="strip-item">
+    <span class="strip-label">Current Value</span>
+    <strong class="strip-value tabular">{{ summary.current_portfolio_value | inr }}</strong>
+  </div>
+  <div class="strip-item">
+    <span class="strip-label">Net Profit / Loss</span>
+    <strong class="strip-value tabular {% if summary.total_profit_loss > 0 %}text-positive{% elif summary.total_profit_loss < 0 %}text-negative{% endif %}">
+      {{ summary.total_profit_loss | inr_signed }} ({{ summary.total_profit_loss_percentage | pct }})
+    </strong>
+  </div>
+</section>
+
+<section class="card">
+  <div class="portfolio-toolbar">
+    <form method="GET" action="{{ url_for('portfolio') }}" class="search-filter-form">
+      <div class="search-input-wrap">
+        <i class="bi bi-search"></i>
+        <input
+          type="text"
+          name="q"
+          value="{{ search_query }}"
+          placeholder="Search by symbol or company name..."
+          aria-label="Search holdings"
+        >
+      </div>
+      <select name="sort" aria-label="Sort holdings" onchange="this.form.submit()">
+        <option value="newest" {% if sort_by == 'newest' %}selected{% endif %}>Sort: Newest Added</option>
+        <option value="symbol" {% if sort_by == 'symbol' %}selected{% endif %}>Sort: Symbol (A-Z)</option>
+        <option value="value_desc" {% if sort_by == 'value_desc' %}selected{% endif %}>Sort: Highest Value</option>
+        <option value="pnl_desc" {% if sort_by == 'pnl_desc' %}selected{% endif %}>Sort: Highest Profit</option>
+        <option value="pnl_asc" {% if sort_by == 'pnl_asc' %}selected{% endif %}>Sort: Lowest Profit</option>
+      </select>
+      <button type="submit" class="btn btn-secondary btn-sm">Apply</button>
+      {% if search_query or sort_by != 'newest' %}
+        <a href="{{ url_for('portfolio') }}" class="text-link">Reset</a>
+      {% endif %}
+    </form>
+
+    <div class="toolbar-right">
+      <a href="{{ url_for('export_csv') }}" class="btn btn-secondary btn-sm">
+        <i class="bi bi-download"></i>
+        <span>Export CSV</span>
+      </a>
+      <a href="{{ url_for('add_stock') }}" class="btn btn-primary btn-sm">
+        <i class="bi bi-plus-lg"></i>
+        <span>Add Stock</span>
+      </a>
+    </div>
+  </div>
+
+  {% if stocks %}
+  <div class="table-responsive">
+    <table class="data-table portfolio-table">
+      <thead>
+        <tr>
+          <th>Stock</th>
+          <th class="num">Quantity</th>
+          <th class="num">Purchase Price</th>
+          <th class="num">Current Price (Update)</th>
+          <th class="num">Total Investment</th>
+          <th class="num">Current Value</th>
+          <th class="num">Profit / Loss</th>
+          <th class="actions-col">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for stock in stocks %}
+        <tr>
+          <td>
+            <a href="{{ url_for('stock_details', id=stock['id']) }}" class="stock-cell-link">
+              <span class="symbol-badge">{{ stock['stock_symbol'] }}</span>
+              <div>
+                <div class="stock-cell-name">{{ stock['stock_name'] }}</div>
+                <div class="stock-cell-date">Added {{ stock['created_at'][:10] }}</div>
+              </div>
+            </a>
+          </td>
+          <td class="num tabular">{{ stock['quantity'] | qty }}</td>
+          <td class="num tabular">{{ stock['purchase_price'] | inr }}</td>
+          <td class="num">
+            <form method="POST" action="{{ url_for('update_stock', id=stock['id']) }}" class="inline-price-form">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="hidden" name="next" value="{{ url_for('portfolio', q=search_query, sort=sort_by) }}">
+              <div class="inline-price-group">
+                <span class="currency-prefix">₹</span>
+                <input
+                  type="number"
+                  name="current_price"
+                  step="0.01"
+                  min="0"
+                  required
+                  value="{{ '%.2f'|format(stock['current_price']) }}"
+                  aria-label="Current price for {{ stock['stock_symbol'] }}"
+                  class="inline-price-input tabular"
+                >
+                <button type="submit" class="btn-icon-save" title="Save updated price" aria-label="Save current price for {{ stock['stock_symbol'] }}">
+                  <i class="bi bi-check2"></i>
+                </button>
+              </div>
+            </form>
+          </td>
+          <td class="num tabular">{{ stock['total_investment'] | inr }}</td>
+          <td class="num tabular font-medium">{{ stock['current_value'] | inr }}</td>
+          <td class="num tabular">
+            <div class="pnl-stack">
+              <span class="{% if stock['profit_loss'] > 0 %}text-positive{% elif stock['profit_loss'] < 0 %}text-negative{% endif %} font-medium">
+                {{ stock['profit_loss'] | inr_signed }}
+              </span>
+              <span class="return-pill {% if stock['profit_loss_percentage'] >= 0 %}pill-positive{% else %}pill-negative{% endif %}">
+                {{ stock['profit_loss_percentage'] | pct }}
+              </span>
+            </div>
+          </td>
+          <td class="actions-col">
+            <div class="row-actions">
+              <a href="{{ url_for('stock_details', id=stock['id']) }}" class="btn btn-secondary btn-xs" title="View stock details">
+                <i class="bi bi-eye"></i>
+                <span>Details</span>
+              </a>
+              <form
+                method="POST"
+                action="{{ url_for('delete_stock', id=stock['id']) }}"
+                class="delete-stock-form"
+                data-symbol="{{ stock['stock_symbol'] }}"
+              >
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn btn-danger-outline btn-xs" title="Delete stock">
+                  <i class="bi bi-trash3"></i>
+                </button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state-inline">
+    {% if search_query %}
+      <i class="bi bi-search"></i>
+      <h3>No matching stocks found</h3>
+      <p>No portfolio holdings match "{{ search_query }}".</p>
+      <a href="{{ url_for('portfolio') }}" class="btn btn-secondary btn-sm">Clear Search</a>
+    {% else %}
+      <i class="bi bi-briefcase"></i>
+      <h3>No stocks in your portfolio yet</h3>
+      <p>Start building your portfolio by adding a stock holding with purchase price and quantity.</p>
+      <a href="{{ url_for('add_stock') }}" class="btn btn-primary btn-sm">Add First Stock</a>
+    {% endif %}
+  </div>
+  {% endif %}
+</section>
+{% endblock %}
